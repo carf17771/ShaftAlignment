@@ -125,28 +125,63 @@
         scene.add(dirLight);
 
         // === 幾何體設定 ===
-        // 改變 Cylinder 的預設 Y 軸方向為 X 軸方向，以符合水平放置 (東西向)
+        // 改變預設 Y 軸方向為 X 軸方向，以符合水平放置 (東西向)
         const radius = 2.5;
         const shaftHeight = 8;
         const flangeRadius = 4.5;
         const flangeHeight = 0.8;
 
+        // 1. 軸幾何體
         const cylGeo = new THREE.CylinderGeometry(radius, radius, shaftHeight, 32);
         cylGeo.rotateZ(-Math.PI / 2); // 轉向 X 軸
-        const flangeGeo = new THREE.CylinderGeometry(flangeRadius, flangeRadius, flangeHeight, 32);
-        flangeGeo.rotateZ(-Math.PI / 2);
 
-        // 材質
-        const matTurbine = new THREE.MeshStandardMaterial({ color: 0x228be6, metalness: 0.6, roughness: 0.4 });
-        const matGenerator = new THREE.MeshStandardMaterial({ color: 0xff6b6b, metalness: 0.6, roughness: 0.4 });
-        const matFlangeGenerator = new THREE.MeshStandardMaterial({ color: 0xff8787, metalness: 0.6, roughness: 0.4 });
+        // 2. 法蘭幾何體 (包含8個螺栓孔)
+        const flangeShape = new THREE.Shape();
+        flangeShape.absarc(0, 0, flangeRadius, 0, Math.PI * 2, false);
+        const holeRadius = 0.35;
+        const holeCircleRadius = 3.3; // 孔距中心半徑
+        for (let i = 0; i < 8; i++) {
+            const angle = (i / 8) * Math.PI * 2;
+            const hx = Math.cos(angle) * holeCircleRadius;
+            const hy = Math.sin(angle) * holeCircleRadius;
+            const holePath = new THREE.Path();
+            holePath.absarc(hx, hy, holeRadius, 0, Math.PI * 2, true);
+            flangeShape.holes.push(holePath);
+        }
+        const extrudeSettings = { depth: flangeHeight, bevelEnabled: false, curveSegments: 32 };
+        const flangeGeo = new THREE.ExtrudeGeometry(flangeShape, extrudeSettings);
+        flangeGeo.center(); // 置中
+        flangeGeo.rotateY(Math.PI / 2); // 轉向 X 軸以符合原有邏輯
+
+        // 材質設計: 加入 polygonOffset 以便順利渲染外框邊線
+        const matConfig = { 
+            metalness: 0.1, 
+            roughness: 0.8,
+            polygonOffset: true,
+            polygonOffsetFactor: 1,
+            polygonOffsetUnits: 1
+        };
+        const matTurbine = new THREE.MeshStandardMaterial({ color: 0x4dabf7, ...matConfig });     // 水車: 藍色
+        const matGenerator = new THREE.MeshStandardMaterial({ color: 0xff6b6b, ...matConfig });   // 發電機: 紅色
+
+        // 建立外框邊線工具函式 (類似 Tinkercad 的表現方式)
+        const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x111122, linewidth: 2 });
+        function addEdges(mesh) {
+            const edgesGeo = new THREE.EdgesGeometry(mesh.geometry, 20); // 20度閾值，可隱藏圓柱側邊的垂直線
+            const edges = new THREE.LineSegments(edgesGeo, edgeMaterial);
+            mesh.add(edges);
+        }
 
         // === 西 (水車軸 - 固定) ===
         const turbineGroup = new THREE.Group();
         const trbShaft = new THREE.Mesh(cylGeo, matTurbine);
         trbShaft.position.x = -shaftHeight/2 - flangeHeight; 
+        addEdges(trbShaft);
+
         const trbFlange = new THREE.Mesh(flangeGeo, matTurbine);
         trbFlange.position.x = -flangeHeight/2;
+        addEdges(trbFlange);
+
         turbineGroup.add(trbShaft);
         turbineGroup.add(trbFlange);
         scene.add(turbineGroup);
@@ -155,8 +190,11 @@
         const genGroup = new THREE.Group();
         const genShaft = new THREE.Mesh(cylGeo, matGenerator);
         genShaft.position.x = shaftHeight/2 + flangeHeight;
-        const genFlange = new THREE.Mesh(flangeGeo, matFlangeGenerator);
+        addEdges(genShaft);
+
+        const genFlange = new THREE.Mesh(flangeGeo, matGenerator);
         genFlange.position.x = flangeHeight/2;
+        addEdges(genFlange);
         
         // 中心接合基準點 (位於 X=0 處的發電機側法蘭面)
         const originDot = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), new THREE.MeshBasicMaterial({color: 0xffff00}));
