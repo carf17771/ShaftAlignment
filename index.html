@@ -2,8 +2,18 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>水車機軸對心模擬器 (Shaft Alignment App)</title>
+    
+    <!-- PWA (網頁應用程式) 設定 -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d0d14">
+    <!-- iOS 支援 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="機軸對心">
+    <link rel="apple-touch-icon" href="icon.svg">
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <style>
@@ -294,6 +304,17 @@
             renderer.render(scene, camera);
         }
         animate();
+
+        // 註冊 Service Worker (PWA 核心功能，支援離線與桌面/手機安裝)
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js').then(reg => {
+                    console.log('ServiceWorker 註冊成功!');
+                }).catch(err => {
+                    console.log('ServiceWorker 註冊失敗: ', err);
+                });
+            });
+        }
     </script>
 </body>
 </html>
