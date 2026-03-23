@@ -1,0 +1,17 @@
+{
+  "name": "水車機軸對心模擬器",
+  "short_name": "對心模擬器",
+  "description": "水車機軸與發電機對心模擬計算工具",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0d14",
+  "theme_color": "#0d0d14",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
